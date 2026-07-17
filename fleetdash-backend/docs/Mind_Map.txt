@@ -1,0 +1,429 @@
+                                      FleetDash Backend
+                                              │
+ ┌────────────────────────────────────────────┼────────────────────────────────────────────┐
+ │                                            │                                            │
+ │                                            │                                            │
+Authentication                          API Layer                                  Real-Time Layer
+ │                                            │                                            │
+ ├── JWT                                   ├── Auth API                              ├── Socket.io
+ ├── Refresh Token                         ├── Vehicle API                           ├── Redis Pub/Sub
+ ├── RBAC                                 ├── Driver API                            ├── Binary Payload
+ └── Middleware                           ├── Trip API                              └── Event Broadcasting
+                                          ├── Alert API
+                                          └── Analytics API
+                                               │
+                                               ▼
+                                    Business Logic Layer
+                                               │
+        ┌──────────────────────────────────────┼─────────────────────────────────────┐
+        │                                      │                                     │
+        │                                      │                                     │
+ Vehicle Service                      Driver Service                         Trip Service
+        │                                      │                                     │
+        ├── Register Vehicle                  ├── Login Driver                     ├── Create Trip
+        ├── Assign Vehicle                    ├── Driver Status                    ├── Assign Trip
+        ├── Vehicle Status                    ├── Driver Location                  ├── Complete Trip
+        └── Vehicle Health                    └── Driver Analytics                 └── Trip Timeline
+                                               │
+                                               ▼
+                                    Telemetry Processing Engine
+                                               │
+              ┌────────────────────────────────┼───────────────────────────────┐
+              │                                │                               │
+              │                                │                               │
+      GPS Processor                   Worker Threads                  Geofence Engine
+              │                                │                               │
+              ├── Parse Coordinates            ├── Heavy Parsing               ├── Turf.js
+              ├── Validate GPS                 ├── Batch Processing            ├── Zone Detection
+              ├── Speed Calculation            ├── Event Queue                 ├── Entry / Exit
+              └── Distance Calculation         └── CPU Intensive Tasks         └── Alert Generation
+                                               │
+                                               ▼
+                                         Event Pipeline
+                                               │
+                    Vehicle → Worker → Redis → Socket.io → Dashboard
+                                               │
+                                               ▼
+                                      Notification Service
+                                               │
+                      ├── Overspeed
+                      ├── Battery Low
+                      ├── SOS
+                      ├── Geofence Breach
+                      └── Push Notification
+                                               │
+                                               ▼
+                                        Database Layer
+                                               │
+          ┌─────────────────────────────┬─────────────────────────────┬─────────────────────────────┐
+          │                             │                             │
+      MongoDB                      Redis Cache                Bucket Pattern
+          │                             │                             │
+      Users                        Active Vehicles            Hourly Telemetry
+      Drivers                      Sessions                  GPS History
+      Vehicles                     Live Locations            Speed Logs
+      Trips                        Alerts                    Event Storage
+                                               │
+                                               ▼
+                                       Analytics Engine
+                                               │
+      ├── Vehicle Utilization
+      ├── Driver Performance
+      ├── Distance Covered
+      ├── Average Speed
+      ├── Heat Maps
+      └── Reports
+
+
+
+
+      High-Level Data Flow
+Driver App / IoT Device
+         │
+         ▼
+GPS Data (every 3-5 sec)
+         │
+         ▼
+Express API
+         │
+         ▼
+Worker Thread
+(Heavy Processing)
+         │
+         ▼
+Redis Pub/Sub
+         │
+ ┌───────┴────────┐
+ ▼                ▼
+MongoDB       Socket.io
+(Store)       (Broadcast)
+                  │
+                  ▼
+        Manager Dashboard
+                  │
+                  ▼
+Canvas Rendering
+
+
+
+                                   FleetDash Base Frontend
+                                            │
+      ┌─────────────────────────────────────┼──────────────────────────────────────┐
+      │                                     │                                      │
+      │                                     │                                      │
+ Application Layer                    State Management                      Real-Time Layer
+      │                                     │                                      │
+      ├── Routing                           ├── Zustand                            ├── Socket.io Client
+      ├── Authentication                    ├── TanStack Query                     ├── Binary Data
+      ├── Layout                            ├── UI Store                           ├── Event Queue
+      ├── Theme                             ├── Vehicle Store                      └── Live Updates
+      └── Protected Routes                  └── Alert Store
+                                            │
+                                            ▼
+                                   Dashboard Module
+                                            │
+     ┌──────────────────────────────────────┼──────────────────────────────────────┐
+     │                                      │                                      │
+ Dashboard                           Live Map                              Analytics
+     │                                      │                                      │
+     ├── KPI Cards                         ├── Canvas API                         ├── Charts
+     ├── Statistics                        ├── Vehicle Rendering                  ├── Reports
+     ├── Alerts                            ├── requestAnimationFrame              ├── Heatmaps
+     └── Recent Activity                   ├── Marker Clustering                  └── Performance
+                                           ├── Zoom Handling
+                                           └── Viewport Optimization
+                                            │
+                                            ▼
+                                    Vehicle Inspector
+                                            │
+        ├── Vehicle Details
+        ├── Driver Details
+        ├── Current Trip
+        ├── Speed
+        ├── Battery
+        ├── Location
+        └── Telemetry History
+                                            │
+                                            ▼
+                                     Trip Management
+                                            │
+        ├── Active Trips
+        ├── Completed Trips 
+        ├── Route History
+        ├── Replay Trip
+        └── Timeline
+                                            │
+                                            ▼
+                                     Alert Center
+                                            │
+        ├── Geofence Breach
+        ├── Overspeed
+        ├── SOS
+        ├── Battery Low
+        └── Offline Vehicle
+                                            │
+                                            ▼
+                                     User Management
+                                            │
+        ├── Profile
+        ├── Roles
+        ├── Permissions
+        └── Settings
+
+
+
+
+
+        Fleet Manager Dashboard
+                 │
+├── Dashboard
+│   ├── KPI Cards
+│   │   ├── Active Vehicles
+│   │   ├── Active Drivers
+│   │   ├── Active Trips
+│   │   ├── Today's Deliveries
+│   │   ├── Alerts
+│   │   └── Vehicle Health Score
+│   │
+│   ├── Live Map Overview
+│   ├── Recent Alerts
+│   ├── Recent Trips
+│   ├── Driver Status
+│   └── Vehicle Status
+│
+├── Live Tracking
+│   ├── Full Screen Map
+│   ├── Canvas Rendering
+│   ├── Real-Time Vehicle Location
+│   ├── Vehicle Clustering
+│   ├── Search Vehicle
+│   ├── Filter Vehicles
+│   ├── Route History
+│   ├── Speed Display
+│   ├── ETA
+│   └── Live Telemetry
+│
+├── Vehicles
+│   ├── Vehicle List
+│   ├── Register Vehicle
+│   ├── Vehicle Details
+│   ├── Assign Driver
+│   ├── Maintenance
+│   ├── Insurance
+│   ├── Documents
+│   ├── Battery/Fuel
+│   ├── Health Status
+│   └── Vehicle Timeline
+│
+├── Drivers
+│   ├── Driver List
+│   ├── Register Driver
+│   ├── Driver Profile
+│   ├── Driver Status
+│   ├── Driver Location
+│   ├── Driver Rating
+│   ├── Working Hours
+│   ├── Assigned Trips
+│   └── Performance Analytics
+│
+├── Trips
+│   ├── Create Trip
+│   ├── Assign Trip
+│   ├── Active Trips
+│   ├── Scheduled Trips
+│   ├── Completed Trips
+│   ├── Trip Timeline
+│   ├── Route Details
+│   ├── Trip Cost
+│   ├── Delivery Status
+│   └── Trip History
+│
+├── Geofence
+│   ├── Create Zone
+│   ├── Edit Zone
+│   ├── Delete Zone
+│   ├── Circular Zone
+│   ├── Polygon Zone
+│   ├── Entry Events
+│   ├── Exit Events
+│   └── Zone Analytics
+│
+├── Alerts
+│   ├── Overspeed
+│   ├── SOS
+│   ├── Battery Low
+│   ├── Vehicle Offline
+│   ├── Engine Fault
+│   ├── Geofence Breach
+│   ├── Idle Vehicle
+│   ├── Route Deviation
+│   ├── Notification History
+│   └── Alert Rules
+│
+├── Analytics
+│   ├── Vehicle Utilization
+│   ├── Driver Performance
+│   ├── Distance Covered
+│   ├── Fuel Consumption
+│   ├── Average Speed
+│   ├── Idle Time
+│   ├── Heat Map
+│   ├── Peak Hours
+│   ├── Monthly Reports
+│   └── Export Reports
+│
+├── Notifications
+│   ├── Live Notifications
+│   ├── Push Notifications
+│   ├── Email Notifications
+│   ├── SMS Notifications
+│   ├── Notification Settings
+│   └── Notification History
+│
+├── Reports
+│   ├── Trip Report
+│   ├── Driver Report
+│   ├── Vehicle Report
+│   ├── Fuel Report
+│   ├── Alert Report
+│   ├── Geofence Report
+│   ├── Export PDF
+│   ├── Export Excel
+│   └── Scheduled Reports
+│
+├── Users & Team
+│   ├── Fleet Managers
+│   ├── Dispatchers
+│   ├── Operators
+│   ├── Roles
+│   ├── Permissions
+│   └── Activity Logs
+│
+├── Settings
+│   ├── Company Profile
+│   ├── Notification Preferences
+│   ├── Geofence Settings
+│   ├── Vehicle Categories
+│   ├── Driver Categories
+│   ├── API Keys
+│   ├── Integrations
+│   ├── Security
+│   └── Audit Logs
+│
+└── Profile
+    ├── My Profile
+    ├── Change Password
+    ├── Two-Factor Authentication
+    ├── Session Management
+    ├── Preferences
+    └── Logout
+
+
+
+
+
+    Delivery Person App
+│
+├── Authentication
+│   ├── Login
+│   ├── Forgot Password
+│   ├── OTP Verification
+│   ├── Biometric Login
+│   └── Logout
+│
+├── Home Dashboard
+│   ├── Today's Trips
+│   ├── Active Trip
+│   ├── Earnings Summary
+│   ├── Vehicle Information
+│   ├── Notifications
+│   └── Quick Actions
+│
+├── My Trips
+│   ├── Assigned Trips
+│   ├── Ongoing Trips
+│   ├── Scheduled Trips
+│   ├── Completed Trips
+│   ├── Cancelled Trips
+│   └── Trip History
+│
+├── Trip Details
+│   ├── Pickup Location
+│   ├── Drop Location
+│   ├── Customer Details
+│   ├── Route Preview
+│   ├── Estimated Distance
+│   ├── ETA
+│   ├── Package Details
+│   └── Special Instructions
+│
+├── Navigation
+│   ├── Live GPS
+│   ├── Turn-by-Turn Navigation
+│   ├── Current Speed
+│   ├── Distance Remaining
+│   ├── ETA Updates
+│   ├── Traffic Information
+│   └── Route Recalculation
+│
+├── Trip Actions
+│   ├── Accept Trip
+│   ├── Reject Trip
+│   ├── Start Trip
+│   ├── Arrived at Pickup
+│   ├── Picked Up
+│   ├── Arrived at Destination
+│   ├── Complete Trip
+│   └── Report Issue
+│
+├── Live Status
+│   ├── Online / Offline
+│   ├── Available
+│   ├── Busy
+│   ├── On Break
+│   └── End Shift
+│
+├── Vehicle
+│   ├── Assigned Vehicle
+│   ├── Vehicle Health
+│   ├── Fuel/Battery Level
+│   ├── Odometer
+│   ├── Report Breakdown
+│   └── Maintenance Requests
+│
+├── SOS & Emergency
+│   ├── Emergency SOS
+│   ├── Accident Report
+│   ├── Breakdown Alert
+│   ├── Call Fleet Manager
+│   └── Emergency Contacts
+│
+├── Notifications
+│   ├── New Trip Assigned
+│   ├── Route Updates
+│   ├── Geofence Alerts
+│   ├── Messages
+│   └── System Notifications
+│
+├── Earnings
+│   ├── Today's Earnings
+│   ├── Weekly Earnings
+│   ├── Monthly Earnings
+│   ├── Incentives
+│   └── Payment History
+│
+├── Profile
+│   ├── Personal Information
+│   ├── Driving License
+│   ├── Documents
+│   ├── Bank Details
+│   ├── Change Password
+│   └── Logout
+│
+└── Background Services
+    ├── GPS Tracking (Every 3–5 sec)
+    ├── Offline Data Sync
+    ├── Battery Optimization
+    ├── Push Notifications
+    ├── Socket.io Connection
+    └── Telemetry Upload

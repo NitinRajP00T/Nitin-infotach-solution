@@ -1,0 +1,22 @@
+import { Router } from 'express';
+import authRouter from '../modules/auth/auth.routes';
+
+const router = Router();
+
+/**
+ * Central route registry.
+ * All API routes are mounted here under their respective prefixes.
+ * New modules are registered by importing and mounting their router.
+ */
+
+// Auth routes
+router.use('/auth', authRouter);
+
+// Future module routes can be registered here:
+// router.use('/vehicles', vehicleRouter);
+// router.use('/drivers', driverRouter);
+// router.use('/trips', tripRouter);
+// router.use('/alerts', alertRouter);
+// router.use('/analytics', analyticsRouter);
+
+export default router;
