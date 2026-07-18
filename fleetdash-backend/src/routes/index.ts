@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import authRouter from '../modules/auth/auth.routes';
+import usersRouter from '../modules/users/users.routes';
 
 const router = Router();
 
@@ -11,6 +12,9 @@ const router = Router();
 
 // Auth routes
 router.use('/auth', authRouter);
+
+// User management routes
+router.use('/users', usersRouter);
 
 // Future module routes can be registered here:
 // router.use('/vehicles', vehicleRouter);

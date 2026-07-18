@@ -38,7 +38,9 @@ export const errorMiddleware = (
 
   // 2. Zod validation errors
   if (err instanceof ZodError) {
-    const messages = err.errors.map((e) => `${e.path.join('.')}: ${e.message}`).join(', ');
+    const messages = err.issues
+      .map((e) => `${e.path.join('.')}: ${e.message}`)
+      .join(', ');
     sendError(res, `Validation failed: ${messages}`, 400, 'VALIDATION_ERROR');
     return;
   }

@@ -8,6 +8,7 @@ build/
 # Environment variables
 .env
 env.ts
+config/env.ts
 
 # Logs
 *.log

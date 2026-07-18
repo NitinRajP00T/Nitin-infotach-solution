@@ -26,7 +26,7 @@ const BCRYPT_SALT_ROUNDS = 12;
 // ─────────────────────────────────────────────────────────────
 
 const toSafeUser = (user: IUser): SafeUser => ({
-  _id: (user._id as string).toString(),
+  _id: String(user._id),
   firstName: user.firstName,
   lastName: user.lastName,
   email: user.email,
@@ -44,7 +44,7 @@ const toSafeUser = (user: IUser): SafeUser => ({
 // ─────────────────────────────────────────────────────────────
 
 const generateTokenPair = async (user: IUser): Promise<AuthTokenPair> => {
-  const userId = (user._id as string).toString();
+  const userId = String(user._id);
 
   const accessToken = signAccessToken({
     userId,
@@ -173,7 +173,7 @@ export class AuthService {
     }
 
     // 2. Generate a signed reset token (valid for 1 hour)
-    const userId = (user._id as string).toString();
+    const userId = String(user._id);
     const resetToken = signResetToken({ userId, purpose: 'password-reset' });
 
     // 3. Store the token with expiry on the user document
@@ -213,7 +213,7 @@ export class AuthService {
 
     // 3. Hash the new password and update
     const hashedPassword = await bcrypt.hash(newPassword, BCRYPT_SALT_ROUNDS);
-    const userId = (user._id as string).toString();
+    const userId = String(user._id);
     await authRepository.updatePassword(userId, hashedPassword);
   }
 

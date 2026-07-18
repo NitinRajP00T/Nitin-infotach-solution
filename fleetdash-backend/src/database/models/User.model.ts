@@ -162,16 +162,11 @@ userSchema.index({ isActive: 1 });
 // Pre-Save Hook — Password Hashing
 // ─────────────────────────────────────────────────────────────
 
-userSchema.pre<IUser>('save', async function (next) {
+userSchema.pre<IUser>('save', async function () {
   // Only re-hash if the password field was modified
-  if (!this.isModified('password')) return next();
+  if (!this.isModified('password')) return;
 
-  try {
-    this.password = await bcrypt.hash(this.password, BCRYPT_SALT_ROUNDS);
-    next();
-  } catch (err) {
-    next(err as Error);
-  }
+  this.password = await bcrypt.hash(this.password, BCRYPT_SALT_ROUNDS);
 });
 
 // ─────────────────────────────────────────────────────────────
