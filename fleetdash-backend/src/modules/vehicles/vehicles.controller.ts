@@ -12,7 +12,7 @@ export const vehiclesController = {
   }),
 
   getById: asyncHandler(async (req: Request, res: Response) => {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const v = await vehiclesService.getVehicle(id);
     if (!v) return sendError(res, 'Vehicle not found', 404);
     return sendSuccess(res, 'Vehicle retrieved', { vehicle: v });
@@ -25,7 +25,7 @@ export const vehiclesController = {
   }),
 
   update: asyncHandler(async (req: Request, res: Response) => {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const body = req.body as UpdateVehicleBody;
     const v = await vehiclesService.updateVehicle(id, body);
     if (!v) return sendError(res, 'Vehicle not found', 404);
@@ -33,14 +33,14 @@ export const vehiclesController = {
   }),
 
   remove: asyncHandler(async (req: Request, res: Response) => {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const v = await vehiclesService.removeVehicle(id);
     if (!v) return sendError(res, 'Vehicle not found', 404);
     return sendSuccess(res, 'Vehicle deleted');
   }),
 
   patchStatus: asyncHandler(async (req: Request, res: Response) => {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const body = req.body as UpdateStatusBody;
     const v = await vehiclesService.changeStatus(id, body.status);
     if (!v) return sendError(res, 'Vehicle not found', 404);
@@ -48,7 +48,7 @@ export const vehiclesController = {
   }),
 
   assignDriver: asyncHandler(async (req: Request, res: Response) => {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const body = req.body as AssignDriverBody;
     const v = await vehiclesService.assignDriver(id, body.driverId || null);
     if (!v) return sendError(res, 'Vehicle not found', 404);
@@ -56,14 +56,14 @@ export const vehiclesController = {
   }),
 
   getLocation: asyncHandler(async (req: Request, res: Response) => {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const loc = await vehiclesService.getLocation(id);
     if (!loc) return sendError(res, 'Location not found', 404);
     return sendSuccess(res, 'Location retrieved', { location: loc });
   }),
 
   getHistory: asyncHandler(async (req: Request, res: Response) => {
-    const { id } = req.params;
+    const id = String(req.params.id);
     const { limit } = req.query as any;
     const history = await vehiclesService.getHistory(id, { limit: Number(limit) || 100 });
     return sendSuccess(res, 'History retrieved', { history });

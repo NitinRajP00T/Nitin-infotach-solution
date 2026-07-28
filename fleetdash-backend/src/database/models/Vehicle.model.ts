@@ -5,7 +5,7 @@ export type VehicleStatus = 'active' | 'inactive' | 'maintenance';
 export interface IVehicle extends Document {
   vin?: string;
   make?: string;
-  model?: string;
+  vehicleModel?: string;
   year?: number;
   licensePlate?: string;
   status: VehicleStatus;
@@ -23,7 +23,7 @@ const vehicleSchema = new Schema<IVehicle>(
   {
     vin: { type: String, trim: true, index: true, sparse: true },
     make: { type: String, trim: true },
-    model: { type: String, trim: true },
+    vehicleModel: { type: String, trim: true },
     year: { type: Number },
     licensePlate: { type: String, trim: true, index: true, sparse: true },
     status: {
