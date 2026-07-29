@@ -4,6 +4,8 @@ import usersRouter from '../modules/users/users.routes';
 import vehicleRouter from '../modules/vehicles/vehicles.routes';
 import tripRouter from './trip.routes';
 import telemetryRouter from '../modules/telemetry/telemetry.routes';
+import alertsRouter from '../modules/alerts/alerts.routes';
+import dashboardRouter from '../modules/dashboard/dashboard.routes';
 
 const router = Router();
 
@@ -23,8 +25,9 @@ router.use('/users', usersRouter);
 router.use('/vehicles', vehicleRouter);
 router.use('/trips', tripRouter);
 router.use('/telemetry', telemetryRouter);
+router.use('/alerts', alertsRouter);
+router.use('/dashboard', dashboardRouter);
 // router.use('/drivers', driverRouter);
-// router.use('/alerts', alertRouter);
 // router.use('/analytics', analyticsRouter);
 
 export default router;

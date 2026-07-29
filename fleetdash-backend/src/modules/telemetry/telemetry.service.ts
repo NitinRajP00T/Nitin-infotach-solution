@@ -1,15 +1,63 @@
 import { telemetryRepository } from './telemetry.repository';
-import { TelemetryPayload, TelemetryQuery } from './telemetry.types';
+import { telemetryWorkerManager } from '../../workers/telemetry.worker';
+import { RawGpsPayload, ProcessedTelemetry } from '../../workers/parser.worker';
+import { encodeTelemetryToBinary } from '../../utils/binaryEncoder';
+import { publishTelemetry } from '../../redis/publisher';
 
-const createTelemetry = async (payload: TelemetryPayload) => {
-  return telemetryRepository.createTelemetry(payload as any);
+// ─────────────────────────────────────────────────────────────
+// Live Broadcast Pipeline Service (TASK 7)
+// ─────────────────────────────────────────────────────────────
+
+/**
+ * End-to-End Live Telemetry Pipeline:
+ * Telemetry API → Worker Thread → MongoDB Bucket → Redis Publish → Redis Subscriber → Socket.io
+ */
+const processAndRecordTelemetry = async (
+  rawPayload: RawGpsPayload,
+  driverId?: string | null
+): Promise<ProcessedTelemetry> => {
+  // 1. Get latest point for distance calculation
+  const latest = await telemetryRepository.getLatestVehicleTelemetry(rawPayload.vehicleId);
+  if (latest && !rawPayload.previousPoint) {
+    rawPayload.previousPoint = {
+      latitude: latest.latitude,
+      longitude: latest.longitude,
+      timestamp: latest.timestamp,
+    };
+  }
+
+  // 2. Delegate CPU parsing & calculations to Worker Thread (TASK 1)
+  const processed = await telemetryWorkerManager.processTelemetry(rawPayload);
+
+  if (!processed.isValid) {
+    throw new Error(processed.validationError || 'Invalid GPS payload coordinates');
+  }
+
+  // 3. Upsert into MongoDB Hourly Bucket (TASK 2)
+  await telemetryRepository.upsertTelemetryPoint(processed, driverId);
+
+  // 4. Encode to Binary Payload (TASK 6)
+  const binaryPayload = encodeTelemetryToBinary(processed);
+
+  // 5. Publish to Redis Pub/Sub (TASK 4 & TASK 7)
+  // (Redis Subscriber forwards message to Socket.io rooms, controller does NOT emit directly)
+  await publishTelemetry(binaryPayload);
+
+  return processed;
 };
 
-const createTelemetryBatch = async (payloads: TelemetryPayload[]) => {
-  return telemetryRepository.createTelemetryBatch(payloads as any);
+const processBatchTelemetry = async (
+  rawPayloads: RawGpsPayload[]
+): Promise<ProcessedTelemetry[]> => {
+  const results: ProcessedTelemetry[] = [];
+  for (const raw of rawPayloads) {
+    const processed = await processAndRecordTelemetry(raw);
+    results.push(processed);
+  }
+  return results;
 };
 
-const listTelemetry = async (query: TelemetryQuery = {}) => {
+const listTelemetry = async (query: { page?: number; limit?: number } = {}) => {
   return telemetryRepository.getTelemetry(query);
 };
 
@@ -23,56 +71,18 @@ const getVehicleTelemetry = async (vehicleId: string, limit = 100) => {
 
 const getVehicleSpeed = async (vehicleId: string) => {
   const latest = await telemetryRepository.getLatestVehicleTelemetry(vehicleId);
-  return latest?.speed ?? null;
+  return latest?.speed ?? 0;
 };
 
 const getVehicleDistance = async (vehicleId: string) => {
-  const history = await telemetryRepository.getVehicleTelemetry(vehicleId, { limit: 1000 });
-  return calculateDistanceKm(history as Array<{ latitude: number; longitude: number; timestamp?: Date }>);
-};
-
-export const calculateDistanceKm = (
-  points: Array<{ latitude: number; longitude: number; timestamp?: Date }>
-): number => {
-  if (points.length < 2) return 0;
-
-  const sortedPoints = [...points].sort((a, b) => {
-    const aTime = a.timestamp ? new Date(a.timestamp).getTime() : 0;
-    const bTime = b.timestamp ? new Date(b.timestamp).getTime() : 0;
-    return aTime - bTime;
-  });
-
-  const toRadians = (value: number) => (value * Math.PI) / 180;
-  const earthRadiusKm = 6371;
-
-  let distance = 0;
-
-  for (let index = 1; index < sortedPoints.length; index += 1) {
-    const previous = sortedPoints[index - 1];
-    const current = sortedPoints[index];
-
-    const lat1 = toRadians(previous.latitude);
-    const lon1 = toRadians(previous.longitude);
-    const lat2 = toRadians(current.latitude);
-    const lon2 = toRadians(current.longitude);
-
-    const deltaLat = lat2 - lat1;
-    const deltaLon = lon2 - lon1;
-
-    const a =
-      Math.sin(deltaLat / 2) ** 2 +
-      Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2) ** 2;
-
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    distance += earthRadiusKm * c;
-  }
-
-  return Number(distance.toFixed(2));
+  const points = await telemetryRepository.getVehicleTelemetry(vehicleId, { limit: 1000 });
+  const total = points.reduce((acc, p) => acc + (p.distanceKm || 0), 0);
+  return Number(total.toFixed(2));
 };
 
 export const telemetryService = {
-  createTelemetry,
-  createTelemetryBatch,
+  processAndRecordTelemetry,
+  processBatchTelemetry,
   listTelemetry,
   getLatestTelemetry,
   getVehicleTelemetry,

@@ -3,10 +3,15 @@ import helmet from 'helmet';
 import cors from 'cors';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
+import mongoose from 'mongoose';
 
 import { env } from './config/env';
 import apiRouter from './routes/index';
 import { errorMiddleware } from './middleware/error.middleware';
+import { rateLimiter } from './middleware/rateLimit.middleware';
+import { isRedisConnected } from './config/redis';
+import { isSocketRunning } from './socket/socket.server';
+import { telemetryWorkerManager } from './workers/telemetry.worker';
 
 // ─────────────────────────────────────────────────────────────
 // Initialize Express Application
@@ -14,22 +19,26 @@ import { errorMiddleware } from './middleware/error.middleware';
 
 const app: Application = express();
 
+// Disable x-powered-by header
+app.disable('x-powered-by');
+
 // ─────────────────────────────────────────────────────────────
-// Security Middlewares
+// Security & Performance Middlewares (TASK 9)
 // ─────────────────────────────────────────────────────────────
 
-// Set security-related HTTP headers
 app.use(helmet());
 
-// Enable Cross-Origin Resource Sharing
 app.use(
   cors({
-    origin: env.CLIENT_URL,
+    origin: env.CLIENT_URL || '*',
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
+
+// Global API rate limiting
+app.use(rateLimiter(60000, 1000));
 
 // ─────────────────────────────────────────────────────────────
 // Request Parsing Middlewares
@@ -40,7 +49,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 
 // ─────────────────────────────────────────────────────────────
-// Logging Middleware (skip in test environment)
+// Logging Middleware
 // ─────────────────────────────────────────────────────────────
 
 if (env.NODE_ENV !== 'test') {
@@ -48,14 +57,24 @@ if (env.NODE_ENV !== 'test') {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Health Check Endpoint
+// Health Monitoring Endpoint (TASK 10)
 // ─────────────────────────────────────────────────────────────
 
 app.get('/health', (_req: Request, res: Response) => {
-  res.status(200).json({
-    success: true,
-    message: 'FleetDash API is running',
-    environment: env.NODE_ENV,
+  const mongoStatus = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
+  const redisStatus = isRedisConnected() ? 'connected' : 'disconnected';
+  const socketStatus = isSocketRunning() ? 'connected' : 'disconnected';
+  const workerStatus = telemetryWorkerManager.getStatus().status;
+
+  const isHealthy = mongoStatus === 'connected';
+
+  res.status(isHealthy ? 200 : 503).json({
+    status: isHealthy ? 'OK' : 'DEGRADED',
+    mongodb: mongoStatus,
+    redis: redisStatus,
+    workerThreads: workerStatus,
+    socket: socketStatus,
+    uptime: process.uptime(),
     timestamp: new Date().toISOString(),
   });
 });
@@ -67,7 +86,7 @@ app.get('/health', (_req: Request, res: Response) => {
 app.use('/api/v1', apiRouter);
 
 // ─────────────────────────────────────────────────────────────
-// 404 Handler — catch unmatched routes
+// 404 Handler
 // ─────────────────────────────────────────────────────────────
 
 app.use((_req: Request, res: Response) => {
@@ -79,7 +98,7 @@ app.use((_req: Request, res: Response) => {
 });
 
 // ─────────────────────────────────────────────────────────────
-// Global Error Handler (must be last middleware)
+// Global Error Handler
 // ─────────────────────────────────────────────────────────────
 
 app.use(errorMiddleware);
